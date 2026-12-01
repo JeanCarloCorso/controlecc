@@ -24,6 +24,7 @@ const ResponsiveMenu: React.FC = () => {
     ? [
         { href: "/dashboard", label: "Visão geral" },
         { href: "/validation", label: "Validações" },
+        { href: "/local-pdf-validation", label: "Validar PDFs localmente" },
         { href: "/users", label: "Estudantes" },
         { href: "/adminpanel", label: "Configurações" },
       ]
