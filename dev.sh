@@ -29,7 +29,7 @@ export COMPOSE_PROJECT_NAME
 case "${1:-}" in
   start)
     docker compose --env-file .env up --build --detach postgres minio minio-init mailpit app reverse-proxy
-    echo "ControleCC iniciado em http://localhost"
+    echo "ControleCC iniciado em http://127.0.0.1/"
     ;;
   stop)
     docker compose --env-file .env down --remove-orphans
