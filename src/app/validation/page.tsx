@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, query, getDocs, doc, setDoc, database as db, storage } from "@/lib/api-client";
-import { FileDownIcon, FilterIcon } from "lucide-react";
+import { ArchiveIcon, FileDownIcon, FilterIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -94,6 +94,9 @@ const ValidationPage = () => {
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfPath, setPdfPath] = useState<string>("");
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [selectedFileIds, setSelectedFileIds] = useState<Set<string>>(new Set());
+  const [bulkArchive, setBulkArchive] = useState(false);
+  const [archiveLoading, setArchiveLoading] = useState(false);
   const { data: session, status } = useSession();
   const router: any = useRouter();
   const { toast } = useToast();
@@ -257,6 +260,23 @@ const ValidationPage = () => {
   }, [filesList, filters, selectedUserId]);
 
   useEffect(() => {
+    const archivableIds = new Set(
+      filesList
+        .filter(
+          (file: any) =>
+            !file.archived && ["approved", "rejected"].includes(file.status)
+        )
+        .map((file: any) => file.uid)
+    );
+    setSelectedFileIds((current) => {
+      const next = new Set(
+        Array.from(current).filter((fileId) => archivableIds.has(fileId))
+      );
+      return next.size === current.size ? current : next;
+    });
+  }, [filesList]);
+
+  useEffect(() => {
     getAllFiles();
   }, [getAllFiles, drawerVisibleView]);
 
@@ -330,7 +350,6 @@ const ValidationPage = () => {
         (file: any) =>
           file.userId === selectedUserId &&
           file.status === "approved" &&
-          file.archived !== true &&
           file.pathFile
       )
       .sort((a: any, b: any) => {
@@ -464,17 +483,77 @@ const ValidationPage = () => {
   };
 
   const handleArchiveFile = async () => {
-    if (!currentFile?.uid) return;
+    const fileIds = bulkArchive
+      ? Array.from(selectedFileIds)
+      : currentFile?.uid
+      ? [currentFile.uid]
+      : [];
+    if (fileIds.length === 0) return;
+
+    setArchiveLoading(true);
     try {
-      const fileRef = doc(db, "files", currentFile.uid);
-      await setDoc(fileRef, { archived: true }, { merge: true });
+      const results = await Promise.allSettled(
+        fileIds.map((fileId) =>
+          setDoc(doc(db, "files", fileId), { archived: true }, { merge: true })
+        )
+      );
+      const archivedCount = results.filter(
+        (result) => result.status === "fulfilled"
+      ).length;
+      const failedCount = results.length - archivedCount;
+      const failedIds = fileIds.filter(
+        (_, index) => results[index].status === "rejected"
+      );
+
       setShowArchiveDialog(false);
-      toast({ title: "Atividade arquivada", description: "O registro não aparecerá mais na listagem padrão." });
+      setBulkArchive(false);
+      setSelectedFileIds(new Set(failedIds));
+      if (failedCount > 0) {
+        toast({
+          variant: "destructive",
+          title: "Algumas atividades não foram arquivadas",
+          description: `${archivedCount} de ${fileIds.length} atividade(s) foram arquivadas. Tente novamente para as demais.`,
+        });
+      } else {
+        toast({
+          title: fileIds.length === 1 ? "Atividade arquivada" : "Atividades arquivadas",
+          description: `${fileIds.length} atividade(s) não aparecerão mais na listagem padrão.`,
+        });
+      }
       await getAllFiles();
     } catch (error) {
       console.error("Erro ao arquivar atividade:", error);
       toast({ variant: "destructive", title: "Não foi possível arquivar a atividade", description: "Tente novamente em alguns instantes." });
+    } finally {
+      setArchiveLoading(false);
     }
+  };
+
+  const setFileSelected = (fileId: string, selected: boolean) => {
+    setSelectedFileIds((current) => {
+      const next = new Set(current);
+      if (selected) next.add(fileId);
+      else next.delete(fileId);
+      return next;
+    });
+  };
+
+  const setAllVisibleSelected = (selected: boolean) => {
+    const visibleArchivableIds = filteredFilesList
+      .filter(
+        (file: any) =>
+          !file.archived && ["approved", "rejected"].includes(file.status)
+      )
+      .map((file: any) => file.uid);
+
+    setSelectedFileIds((current) => {
+      const next = new Set(current);
+      visibleArchivableIds.forEach((fileId: string) => {
+        if (selected) next.add(fileId);
+        else next.delete(fileId);
+      });
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -629,9 +708,26 @@ const ValidationPage = () => {
           {loadError ? <div className="mb-5"><InlineFeedback variant="error" title="Não foi possível carregar as atividades" description="Atualize a página ou tente novamente em alguns instantes." /></div> : null}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[#555555]">
             <p aria-live="polite"><strong className="text-[#333333]">{filteredFilesList.length}</strong> {filteredFilesList.length === 1 ? "atividade encontrada" : "atividades encontradas"}</p>
-            {(selectedUserId || filters.status !== "all" || filters.description || filters.createdAt || filters.workload || filters.user || filters.includeArchived) && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => { clearAllFilters(); setSelectedUserId(""); setUserSearch(""); }}>Limpar pesquisa e filtros</Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedFileIds.size > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setCurrentFile(null);
+                    setBulkArchive(true);
+                    setShowArchiveDialog(true);
+                  }}
+                >
+                  <ArchiveIcon size={16} className="mr-2" />
+                  Arquivar selecionadas ({selectedFileIds.size})
+                </Button>
+              )}
+              {(selectedUserId || filters.status !== "all" || filters.description || filters.createdAt || filters.workload || filters.user || filters.includeArchived) && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => { clearAllFilters(); setSelectedUserId(""); setUserSearch(""); }}>Limpar pesquisa e filtros</Button>
+              )}
+            </div>
           </div>
           <ValidationTable
             filteredFilesList={filteredFilesList}
@@ -643,7 +739,13 @@ const ValidationPage = () => {
             setCurrentFile={setCurrentFile}
             setFormValidation={setFormValidation}
             handleOpenPdf={handleOpenPdf}
-            setShowArchiveDialog={setShowArchiveDialog}
+            setShowArchiveDialog={(visible) => {
+              setBulkArchive(false);
+              setShowArchiveDialog(visible);
+            }}
+            selectedFileIds={selectedFileIds}
+            setFileSelected={setFileSelected}
+            setAllVisibleSelected={setAllVisibleSelected}
             statuses={statuses}
           />
           <ValidationDrawer
@@ -660,6 +762,8 @@ const ValidationPage = () => {
             showArchiveDialog={showArchiveDialog}
             setShowArchiveDialog={setShowArchiveDialog}
             handleArchiveFile={handleArchiveFile}
+            activityCount={bulkArchive ? selectedFileIds.size : 1}
+            loading={archiveLoading}
           />
           <AlertDialog open={alertVisible.visible}>
             <AlertDialogTrigger asChild></AlertDialogTrigger>
