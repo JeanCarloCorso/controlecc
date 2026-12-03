@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { useSession, signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { BookOpen, ChevronDown, UserCircle } from 'lucide-react';
+import { ChevronDown, UserCircle } from 'lucide-react';
 import { NotificationsMenu } from '@/components/notifications-menu';
 
 const ResponsiveMenu: React.FC = () => {
@@ -47,7 +48,7 @@ const ResponsiveMenu: React.FC = () => {
           <div className="flex min-h-20 flex-wrap items-center justify-between gap-x-4 pt-3 md:flex-nowrap md:py-0">
             <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
               <Link href={homeHref} className="flex shrink-0 items-center gap-3 no-underline" aria-label="Controle CC - página inicial da área autenticada">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#071d41] text-white"><BookOpen size={20} /></span>
+                <Image src="/brand-icon.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0" priority />
                 <span className="hidden leading-tight lg:block">
                   <strong className="block text-base text-[#333333]">Controle CC</strong>
                   <span className="text-xs text-[#555555]">Ciência da Computação</span>

@@ -84,5 +84,3 @@ CREATE INDEX auth_tokens_lookup_idx ON auth_tokens(token_hash, purpose, expires_
 CREATE UNIQUE INDEX IF NOT EXISTS activities_file_key_unique_idx ON activities(file_key);
 CREATE INDEX notifications_user_created_idx ON notifications(user_id, created_at DESC);
 CREATE INDEX notifications_user_unread_idx ON notifications(user_id, created_at DESC) WHERE read_at IS NULL;
-
-INSERT INTO event_types(name) VALUES ('Curso'), ('Palestra'), ('Projeto') ON CONFLICT DO NOTHING;

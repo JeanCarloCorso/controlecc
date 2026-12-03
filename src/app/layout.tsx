@@ -10,6 +10,14 @@ export const metadata: Metadata = {
     template: "%s | Controle CC",
   },
   description: "Sistema de gestão de atividades complementares do curso de Ciência da Computação.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({

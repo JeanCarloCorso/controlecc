@@ -1,14 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 
 export function GovPublicHeader() {
   return (
     <header className="border-b border-[#cccccc] bg-white shadow-[0_1px_4px_rgba(0,0,0,.12)]">
       <div className="container flex min-h-20 items-center justify-between gap-4 py-3">
         <Link href="/" className="group flex items-center gap-3 no-underline" aria-label="Controle CC - página inicial">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#071d41] text-white">
-            <BookOpen aria-hidden="true" size={22} />
-          </span>
+          <Image src="/brand-icon.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0" priority />
           <span className="leading-tight">
             <strong className="block text-lg font-semibold text-[#333333]">Controle CC</strong>
             <span className="hidden text-xs text-[#555555] sm:block">Ciência da Computação</span>
