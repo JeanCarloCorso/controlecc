@@ -60,7 +60,7 @@ function UsersPage() {
           user.approvedHours = userFiles
             .filter((file: any) => file.status === "approved")
             .reduce(
-              (sum: number, file: any) => sum + (parseInt(file.workload) || 0),
+              (sum: number, file: any) => sum + (parseFloat(file.workload) || 0),
               0
             );
         }

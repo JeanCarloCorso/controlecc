@@ -46,7 +46,7 @@ const ProgressPage = () => {
           const data = doc.data();
 
           if (data?.status === "approved") {
-            workloadCompleted += parseInt(data?.workload);
+            workloadCompleted += parseFloat(data?.workload);
           }
         });
 

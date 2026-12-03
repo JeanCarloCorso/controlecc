@@ -47,6 +47,7 @@ test("activity validation rejects unknown fields, future dates and excessive wor
     hashFile: "a".repeat(64),
   };
   assert.equal(activityCreateSchema.safeParse(valid).success, true);
+  assert.equal(activityCreateSchema.safeParse({ ...valid, workload: 8.5 }).success, true);
   assert.equal(activityCreateSchema.safeParse({ ...valid, admin: true }).success, false);
   assert.equal(activityCreateSchema.safeParse({ ...valid, workload: 10001 }).success, false);
   assert.equal(activityCreateSchema.safeParse({ ...valid, completionDate: "2999-01-01" }).success, false);

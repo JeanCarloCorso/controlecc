@@ -98,7 +98,7 @@ const FileUploadDrawer: React.FC<FileUploadDrawerProps> = ({
                       <Input
                         type='number'
                         min="1"
-                        step="1"
+                        step="0.5"
                         placeholder="Digite a carga horária em horas"
                         className={fieldState.error ? "text-color-red" : ""}
                         {...field}

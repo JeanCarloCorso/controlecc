@@ -43,6 +43,7 @@ const ValidationDrawer: React.FC<ValidationDrawerProps> = ({
               id="workload"
               type="number"
               min="1"
+              step="0.5"
               placeholder="Carga Horária"
               value={formValidation.workload}
               onChange={(e) => setFormValidation({ ...formValidation, workload: e.target.value })}

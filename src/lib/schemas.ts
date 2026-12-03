@@ -4,7 +4,7 @@ export const uuidSchema = z.string().uuid();
 export const emailSchema = z.string().trim().toLowerCase().email().max(320);
 export const passwordSchema = z.string().min(8).max(128);
 export const shortNameSchema = z.string().trim().min(2).max(255);
-export const workloadSchema = z.coerce.number().int().min(1).max(10_000);
+export const workloadSchema = z.coerce.number().min(0.01).max(10_000);
 export const isoDateSchema = z.string().date().refine(
   (value) => value <= new Date().toISOString().slice(0, 10),
   "A data não pode estar no futuro",
