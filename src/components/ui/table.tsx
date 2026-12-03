@@ -6,10 +6,7 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative max-w-full">
-    <p className="mb-2 flex items-center gap-2 text-xs text-[#636363] md:hidden" aria-hidden="true">
-      <span className="text-base">↔</span> Deslize para ver todas as colunas
-    </p>
+  <div className="gov-responsive-table relative max-w-full">
     <div
       className="gov-table-scroll max-w-full overflow-x-auto overscroll-x-contain rounded-sm border border-[#cccccc] bg-white shadow-sm"
       role="region"

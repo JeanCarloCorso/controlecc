@@ -153,17 +153,109 @@
   .gov-table-scroll::-webkit-scrollbar-track { background: #e6e6e6; }
   .gov-table-scroll::-webkit-scrollbar-thumb { background: #1351b4; border: 2px solid #e6e6e6; border-radius: 999px; }
 
-  @media (max-width: 767px) {
-    .gov-table-scroll th:first-child,
-    .gov-table-scroll td:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 1;
-      box-shadow: 1px 0 0 #cccccc;
+  @media (max-width: 639px) {
+    .gov-responsive-table .gov-table-scroll {
+      overflow: visible;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
     }
 
-    .gov-table-scroll th:first-child { z-index: 2; background: #071d41; }
-    .gov-table-scroll td:first-child { background: #ffffff; }
-    .gov-table-scroll tr:hover td:first-child { background: #edf5ff; }
+    .gov-responsive-table table,
+    .gov-responsive-table tbody,
+    .gov-responsive-table tr {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .gov-responsive-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .gov-responsive-table tbody {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .gov-responsive-table tbody tr {
+      overflow: hidden;
+      border: 1px solid #cccccc;
+      border-radius: 0.25rem;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+    }
+
+    .gov-responsive-table tbody tr:hover {
+      background: #ffffff;
+    }
+
+    .gov-responsive-table tbody td {
+      display: grid;
+      grid-template-columns: minmax(6.75rem, 38%) minmax(0, 1fr);
+      gap: 0.75rem;
+      width: 100%;
+      max-width: none;
+      min-height: 2.75rem;
+      padding: 0.75rem;
+      border-bottom: 1px solid #e6e6e6;
+      align-items: start;
+      overflow-wrap: anywhere;
+    }
+
+    .gov-responsive-table tbody td:last-child {
+      border-bottom: 0;
+    }
+
+    .gov-responsive-table tbody td::before {
+      content: attr(data-label);
+      color: #555555;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.25rem;
+      text-transform: uppercase;
+    }
+
+    .gov-responsive-table tbody td[data-table-state] {
+      display: block;
+      min-height: 0;
+      border: 0;
+    }
+
+    .gov-responsive-table tbody td[data-table-state]::before {
+      content: none;
+    }
+
+    .gov-responsive-table tbody td[data-label="Ações"],
+    .gov-responsive-table tbody td[data-label="Arquivo"] {
+      display: block;
+    }
+
+    .gov-responsive-table tbody td[data-label="Ações"]::before,
+    .gov-responsive-table tbody td[data-label="Arquivo"]::before {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .gov-responsive-table tbody td[data-label="Ações"] > div,
+    .gov-responsive-table tbody td[data-label="Arquivo"] > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+
+    .gov-responsive-table tbody td[data-label="Ações"] button,
+    .gov-responsive-table tbody td[data-label="Arquivo"] button {
+      min-height: 2.75rem;
+    }
   }
 }

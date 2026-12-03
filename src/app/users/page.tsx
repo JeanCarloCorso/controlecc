@@ -99,15 +99,15 @@ function UsersPage() {
           </TableHeader>
           <TableBody>
             {users.length === 0 ? (
-              <TableRow><TableCell colSpan={4} className="p-0"><EmptyState title="Nenhum estudante encontrado" description="Os estudantes cadastrados aparecerão nesta lista." /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} data-table-state className="p-0"><EmptyState title="Nenhum estudante encontrado" description="Os estudantes cadastrados aparecerão nesta lista." /></TableCell></TableRow>
             ) : users.map((user) => (
               <TableRow key={user.id}>
-                <TableCell>{user.fullname}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
+                <TableCell data-label="Nome">{user.fullname}</TableCell>
+                <TableCell data-label="E-mail">{user.email}</TableCell>
+                <TableCell data-label="Perfil">
                   {user.role === "admin" ? "Administrador" : "Estudante"}
                 </TableCell>
-                <TableCell>{user.approvedHours}h</TableCell>
+                <TableCell data-label="Horas aprovadas">{user.approvedHours}h</TableCell>
               </TableRow>
             ))}
           </TableBody>

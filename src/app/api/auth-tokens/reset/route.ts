@@ -21,7 +21,10 @@ export async function POST(request: NextRequest) {
     const changed = await transaction(async (client) => {
       const found = await client.query<{ id: string; user_id: string }>("SELECT id, user_id FROM auth_tokens WHERE token_hash=$1 AND purpose='reset_password' AND used_at IS NULL AND expires_at > now() FOR UPDATE", [tokenHash]);
       if (!found.rows[0]) return false;
-      await client.query("UPDATE users SET password_hash=$1, session_version=session_version+1, updated_at=now() WHERE id=$2", [passwordHash, found.rows[0].user_id]);
+      await client.query(
+        "UPDATE users SET password_hash=$1, email_verified_at=coalesce(email_verified_at, now()), session_version=session_version+1, updated_at=now() WHERE id=$2",
+        [passwordHash, found.rows[0].user_id]
+      );
       await client.query("UPDATE auth_tokens SET used_at=now() WHERE user_id=$1 AND purpose='reset_password' AND used_at IS NULL", [found.rows[0].user_id]);
       return true;
     });

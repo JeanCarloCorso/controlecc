@@ -128,13 +128,13 @@ export default function Projects() {
         <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Ano</TableHead><TableHead>Ações</TableHead></TableRow></TableHeader>
         <TableBody>
           {loading ? (
-            <TableRow><TableCell colSpan={3} className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando projetos…</span></TableCell></TableRow>
+            <TableRow><TableCell colSpan={3} data-table-state className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando projetos…</span></TableCell></TableRow>
           ) : !selectedCourse || selectedCourse.projects.length === 0 ? (
-            <TableRow><TableCell colSpan={3} className="p-0"><EmptyState title="Nenhum projeto cadastrado" description={selectedCourse ? `Adicione o primeiro projeto de ${selectedCourse.name}.` : "Cadastre um curso antes de adicionar projetos."} /></TableCell></TableRow>
+            <TableRow><TableCell colSpan={3} data-table-state className="p-0"><EmptyState title="Nenhum projeto cadastrado" description={selectedCourse ? `Adicione o primeiro projeto de ${selectedCourse.name}.` : "Cadastre um curso antes de adicionar projetos."} /></TableCell></TableRow>
           ) : selectedCourse.projects.map((project) => (
             <TableRow key={project.uid}>
-              <TableCell>{project.name}</TableCell><TableCell>{project.year}</TableCell>
-              <TableCell><div className="flex flex-wrap gap-1">
+              <TableCell data-label="Nome">{project.name}</TableCell><TableCell data-label="Ano">{project.year}</TableCell>
+              <TableCell data-label="Ações"><div className="flex flex-wrap gap-1">
                 <Button size="sm" variant="ghost" onClick={() => openEdit(project)}><Edit2Icon className="mr-2" size={16} aria-hidden="true" /> Editar</Button>
                 <Button size="sm" variant="ghost" className="text-[#b50909]" onClick={() => setProjectToDelete(project)}><Trash className="mr-2" size={16} aria-hidden="true" /> Excluir</Button>
               </div></TableCell>

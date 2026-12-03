@@ -201,16 +201,16 @@ export default function Courses() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {initialLoading ? <TableRow><TableCell colSpan={3} className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando cursos…</span></TableCell></TableRow> : courses?.length === 0 ? <TableRow><TableCell colSpan={3} className="p-0"><EmptyState title="Nenhum curso cadastrado" description="Adicione o primeiro curso para organizar seus projetos." /></TableCell></TableRow> : courses?.map((course: any) => (
+          {initialLoading ? <TableRow><TableCell colSpan={3} data-table-state className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando cursos…</span></TableCell></TableRow> : courses?.length === 0 ? <TableRow><TableCell colSpan={3} data-table-state className="p-0"><EmptyState title="Nenhum curso cadastrado" description="Adicione o primeiro curso para organizar seus projetos." /></TableCell></TableRow> : courses?.map((course: any) => (
             <TableRow key={course.id}>
-              <TableCell>{course.name}</TableCell>
-              <TableCell>
+              <TableCell data-label="Nome">{course.name}</TableCell>
+              <TableCell data-label="Projetos">
                 {course?.projects?.length === 0
                   ? "Sem projetos"
                   : course?.projects?.map((obj: any) => obj.name).join(", ")}
               </TableCell>
-              <TableCell>
-                <div>
+              <TableCell data-label="Ações">
+                <div className="flex flex-wrap gap-1">
                   <Button
                     aria-label={`Editar curso ${course.name}`}
                     variant="ghost"

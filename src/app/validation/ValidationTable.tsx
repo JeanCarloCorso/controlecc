@@ -94,7 +94,7 @@ const ValidationTable: React.FC<ValidationTableProps> = ({
       <TableBody>
         {loading ? (
           <TableRow>
-            <TableCell colSpan={7} className="py-10 text-center">
+            <TableCell colSpan={7} data-table-state className="py-10 text-center">
               <div className="flex w-full items-center justify-center gap-3" aria-live="polite">
                 <LoadingSpinner /> Carregando atividades…
               </div>
@@ -103,7 +103,7 @@ const ValidationTable: React.FC<ValidationTableProps> = ({
         ) : filteredFilesList.length > 0 ? (
           filteredFilesList.map((file: any) => (
             <TableRow key={file.uid}>
-              <TableCell>
+              <TableCell data-label="Selecionar">
                 <Checkbox
                   aria-label={`Selecionar atividade de ${file.user.fullname}`}
                   checked={selectedFileIds.has(file.uid)}
@@ -116,9 +116,9 @@ const ValidationTable: React.FC<ValidationTableProps> = ({
                   }
                 />
               </TableCell>
-              <TableCell>{file.user.fullname}</TableCell>
-              <TableCell>{file.description}</TableCell>
-              <TableCell className="font-medium">
+              <TableCell data-label="Aluno">{file.user.fullname}</TableCell>
+              <TableCell data-label="Descrição">{file.description}</TableCell>
+              <TableCell data-label="Envio" className="font-medium">
                 {file.createdAt && typeof file.createdAt.seconds === "number"
                   ? new Date(
                       file.createdAt.seconds * 1000 +
@@ -128,13 +128,13 @@ const ValidationTable: React.FC<ValidationTableProps> = ({
                     ).toLocaleString("pt-BR")
                   : "Data não disponível"}
               </TableCell>
-              <TableCell>{file.workload}h</TableCell>
-              <TableCell>
+              <TableCell data-label="Carga horária">{file.workload}h</TableCell>
+              <TableCell data-label="Status">
                 <div className="flex items-center gap-2">
                   <StatusBadge status={file.archived ? "archived" : file.status} />
                 </div>
               </TableCell>
-              <TableCell>
+              <TableCell data-label="Ações">
                 <div className="flex items-center gap-1">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -217,7 +217,7 @@ const ValidationTable: React.FC<ValidationTableProps> = ({
           ))
         ) : (
           <TableRow>
-            <TableCell colSpan={7} className="p-0"><EmptyState title="Nenhuma atividade encontrada" description="Revise os filtros aplicados ou aguarde novos envios dos estudantes." /></TableCell>
+            <TableCell colSpan={7} data-table-state className="p-0"><EmptyState title="Nenhuma atividade encontrada" description="Revise os filtros aplicados ou aguarde novos envios dos estudantes." /></TableCell>
           </TableRow>
         )}
       </TableBody>

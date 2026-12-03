@@ -202,11 +202,11 @@ export default function EventTypes() {
         </TableHeader>
         <TableBody>
           {
-            initialLoading ? <TableRow><TableCell colSpan={2} className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando tipos de evento…</span></TableCell></TableRow> : courses?.length === 0 ? <TableRow><TableCell colSpan={2} className="p-0"><EmptyState title="Nenhum tipo de evento cadastrado" description="Adicione o primeiro tipo para classificá-lo nas atividades." /></TableCell></TableRow> : courses?.map((course: any) => (
+            initialLoading ? <TableRow><TableCell colSpan={2} data-table-state className="py-10"><span className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando tipos de evento…</span></TableCell></TableRow> : courses?.length === 0 ? <TableRow><TableCell colSpan={2} data-table-state className="p-0"><EmptyState title="Nenhum tipo de evento cadastrado" description="Adicione o primeiro tipo para classificá-lo nas atividades." /></TableCell></TableRow> : courses?.map((course: any) => (
               <TableRow key={course.id}>
-                <TableCell>{course.name}</TableCell>
-                <TableCell>
-                  <div>
+                <TableCell data-label="Nome">{course.name}</TableCell>
+                <TableCell data-label="Ações">
+                  <div className="flex flex-wrap gap-1">
                     <Button
                       aria-label={`Editar tipo de evento ${course.name}`}
                       variant="ghost"
