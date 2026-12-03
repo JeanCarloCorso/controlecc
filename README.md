@@ -31,9 +31,9 @@ Em desenvolvimento, o SMTP padrão é `mailpit:1025`. Em produção, configure `
 
 O Compose mantém dumps do PostgreSQL em `postgres_backups` e um espelho diário dos certificados em `minio_backups`. Esses dois volumes precisam ser replicados para armazenamento externo; volumes Docker isoladamente não são backup. Teste restaurações regularmente.
 
-## Migração de instalações antigas
+## Migração de dados
 
-Exporte usuários, cursos, projetos, tipos e atividades da instalação anterior, normalize os IDs para UUID e importe-os em uma transação, respeitando a ordem das chaves estrangeiras. Copie os PDFs para `certificados/{userId}/{activityId}.pdf` e grave essa chave em `activities.file_key`. Como hashes de senha externos não são importados, crie tokens de redefinição para esses usuários. Valide contagens, hashes e uma amostra de downloads antes da troca de DNS.
+A ferramenta de importação do Firebase é temporária e está isolada em `tools/firebase-migration/`. Ela não faz parte das dependências, testes, build ou imagem de produção do ControleCC. Após a conferência final da migração, remova essa pasta e os segredos locais conforme as instruções contidas nela.
 
 ## Verificação
 

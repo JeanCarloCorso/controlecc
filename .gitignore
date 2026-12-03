@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
@@ -21,6 +21,9 @@
 Thumbs.db
 *.pem
 *.log
+.secrets/
+*firebase-adminsdk*.json
+*firebase-service-account*.json
 
 # debug
 npm-debug.log*
@@ -31,6 +34,7 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+!tools/firebase-migration/.env.firebase.example
 
 # vercel
 .vercel
