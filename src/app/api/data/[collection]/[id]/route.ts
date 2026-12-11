@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, transaction } from "@/lib/db";
 import { requireUser } from "@/lib/server-auth";
-import { activityPatchSchema, coursePatchSchema, eventTypePatchSchema, userPatchSchema, uuidSchema } from "@/lib/schemas";
+import { activityPatchSchema, userPatchSchema, uuidSchema } from "@/lib/schemas";
 import { apiErrorResponse, ApiError, assertTrustedOrigin, readJson } from "@/lib/http";
 
 type RouteParams = { collection: string; id: string };
@@ -28,37 +28,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           await client.query("INSERT INTO notifications(user_id, activity_id, title, message) VALUES($1,$2,$3,$4)", [activity.user_id, id, "Atividade avaliada", message]);
         }
       });
-      return NextResponse.json({ ok: true });
-    }
-
-    if (collection === "courses") {
-      const body = await readJson(request, coursePatchSchema, 64 * 1024);
-      await transaction(async (client) => {
-        const locked = await client.query("SELECT 1 FROM courses WHERE id=$1 FOR UPDATE", [id]);
-        if (!locked.rowCount) throw new ApiError(404, "Curso não encontrado");
-        if (body.name) await client.query("UPDATE courses SET name=$1 WHERE id=$2", [body.name, id]);
-        if (body.projects) {
-          const projectIds = body.projects.map((project) => project.id || project.uid).filter((projectId): projectId is string => Boolean(projectId));
-          if (projectIds.length) await client.query("DELETE FROM projects WHERE course_id=$1 AND NOT(id = ANY($2::uuid[]))", [id, projectIds]);
-          else await client.query("DELETE FROM projects WHERE course_id=$1", [id]);
-          for (const project of body.projects) {
-            const projectId = project.id || project.uid;
-            if (projectId) {
-              const existing = await client.query<{ course_id: string }>("SELECT course_id FROM projects WHERE id=$1", [projectId]);
-              if (existing.rows[0] && existing.rows[0].course_id !== id) throw new ApiError(400, "Projeto inválido para este curso");
-              if (existing.rows[0]) await client.query("UPDATE projects SET name=$1, year=$2 WHERE id=$3 AND course_id=$4", [project.name, project.year, projectId, id]);
-              else await client.query("INSERT INTO projects(id,course_id,name,year) VALUES($1,$2,$3,$4)", [projectId, id, project.name, project.year]);
-            } else await client.query("INSERT INTO projects(course_id,name,year) VALUES($1,$2,$3)", [id, project.name, project.year]);
-          }
-        }
-      });
-      return NextResponse.json({ ok: true });
-    }
-
-    if (collection === "eventTypes") {
-      const body = await readJson(request, eventTypePatchSchema);
-      const result = await query("UPDATE event_types SET name=$1 WHERE id=$2", [body.name, id]);
-      if (!result.rowCount) throw new ApiError(404, "Tipo de evento não encontrado");
       return NextResponse.json({ ok: true });
     }
 
@@ -91,7 +60,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const parsedId = uuidSchema.safeParse(rawId);
     if (!parsedId.success) throw new ApiError(400, "Identificador inválido");
     const id = parsedId.data;
-    const tables: Record<string, string> = { courses: "courses", eventTypes: "event_types", files: "activities" };
+    const tables: Record<string, string> = { files: "activities" };
     if (collection === "users") {
       await transaction(async (client) => {
         const target = await client.query<{ role: "student" | "admin" }>("SELECT role FROM users WHERE id=$1 FOR UPDATE", [id]);

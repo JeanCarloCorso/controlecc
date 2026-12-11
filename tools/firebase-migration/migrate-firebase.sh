@@ -116,7 +116,8 @@ import pg from "pg";
 import { HeadBucketCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 const { Pool } = pg;
-const KNOWN_COLLECTIONS = new Set(["users", "courses", "eventTypes", "files"]);
+const IGNORED_COLLECTIONS = new Set(["courses", "eventTypes"]);
+const KNOWN_COLLECTIONS = new Set(["users", "files", ...IGNORED_COLLECTIONS]);
 const UUID_NAMESPACE = "6ba7b811-9dad-11d1-80b4-00c04fd430c8";
 const MIGRATED_PASSWORD_HASH = "$argon2id$v=19$m=65536,p=4,t=3$yVKLU95GHLH767YsMCPN7A$jae+TciAvAkgm6YejIODUi8PN/QuORwLqZbPMEqJJiU";
 
@@ -182,13 +183,6 @@ function requiredText(value, field, min = 1) {
 
 function normalizeStatus(value) {
   return ["approved", "rejected", "pending"].includes(value) ? value : "pending";
-}
-
-function normalizeDateOnly(value, field) {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const date = asDate(value, new Date("invalid"));
-  if (Number.isNaN(date.getTime())) throw new Error(`${field} ausente ou inválido`);
-  return date.toISOString().slice(0, 10);
 }
 
 async function readJson(path, label) {
@@ -313,39 +307,28 @@ async function loadSource(allowUnknown) {
   if (unknown.length && !allowUnknown) {
     throw new Error(`Coleções sem mapeamento: ${unknown.join(", ")}. Revise ou use --allow-unknown-collections.`);
   }
-  const [userDocs, courses, eventTypes, files, storageFiles] = await Promise.all([
+  const [userDocs, files, storageFiles] = await Promise.all([
     listCollection(projectId, "users", token),
-    listCollection(projectId, "courses", token),
-    listCollection(projectId, "eventTypes", token),
     listCollection(projectId, "files", token),
     listStorage(required("FIREBASE_STORAGE_BUCKET"), token),
   ]);
-  return { authUsers, userDocs, courses, eventTypes, files, storageFiles, unknown };
+  return { authUsers, userDocs, files, storageFiles, unknown };
 }
 
 async function inspectTarget(pool) {
   const schema = await pool.query(`
     SELECT to_regclass('public.users') users,
-           to_regclass('public.courses') courses,
-           to_regclass('public.projects') projects,
-           to_regclass('public.event_types') event_types,
            to_regclass('public.activities') activities
   `);
   if (Object.values(schema.rows[0]).some((value) => value === null)) {
-    throw new Error("O PostgreSQL não possui todas as tabelas esperadas; aplique as migrações 001 a 004");
+    throw new Error("O PostgreSQL não possui as tabelas esperadas; aplique as migrações disponíveis");
   }
-  const [users, courses, projects, eventTypes, activities] = await Promise.all([
+  const [users, activities] = await Promise.all([
     pool.query("SELECT id, lower(email) email FROM users"),
-    pool.query("SELECT id, name FROM courses"),
-    pool.query("SELECT id, course_id, name, year FROM projects"),
-    pool.query("SELECT id, name FROM event_types"),
     pool.query("SELECT id, file_hash FROM activities"),
   ]);
   return {
     userByEmail: new Map(users.rows.map((row) => [row.email, row.id])),
-    courseByName: new Map(courses.rows.map((row) => [row.name.toLocaleLowerCase("pt-BR"), row.id])),
-    projects: projects.rows,
-    eventByName: new Map(eventTypes.rows.map((row) => [row.name.toLocaleLowerCase("pt-BR"), row.id])),
     activityByHash: new Map(activities.rows.map((row) => [row.file_hash, row.id])),
   };
 }
@@ -372,56 +355,18 @@ function normalize(source, target) {
     });
   }
 
-  const courses = [];
-  const projects = [];
-  const projectIds = new Map();
-  for (const course of source.courses) {
-    const name = requiredText(course.name, `courses/${course.legacyId}.name`, 2);
-    const courseId = target.courseByName.get(name.toLocaleLowerCase("pt-BR")) || deterministicUuid("course", course.legacyId);
-    courses.push({ id: courseId, name, createdAt: asDate(course.createdAt) });
-    for (const [index, project] of (Array.isArray(course.projects) ? course.projects : []).entries()) {
-      const legacyProjectId = String(project.uid || project.id || `${course.legacyId}-${index}`);
-      const projectName = requiredText(project.name, `courses/${course.legacyId}.projects[${index}].name`, 2);
-      const year = Number(project.year);
-      if (!Number.isInteger(year) || year < 1900 || year > 2200) throw new Error(`Ano inválido em courses/${course.legacyId}.projects[${index}]`);
-      const existing = target.projects.find((item) => item.course_id === courseId && item.name === projectName && Number(item.year) === year);
-      const id = existing?.id || deterministicUuid("project", `${course.legacyId}:${legacyProjectId}`);
-      projects.push({ id, courseId, name: projectName, year });
-      projectIds.set(legacyProjectId, id);
-      projectIds.set(`${course.legacyId}:${legacyProjectId}`, id);
-    }
-  }
-
-  const eventTypes = [];
-  const eventTypeIds = new Map();
-  for (const eventType of source.eventTypes) {
-    const name = requiredText(eventType.name, `eventTypes/${eventType.legacyId}.name`, 2);
-    const id = target.eventByName.get(name.toLocaleLowerCase("pt-BR")) || deterministicUuid("eventType", eventType.legacyId);
-    eventTypeIds.set(eventType.legacyId, id);
-    eventTypes.push({ id, name, createdAt: asDate(eventType.createdAt) });
-  }
-
   const activities = source.files.map((file) => {
     const userId = userIds.get(String(file.userId));
     if (!userId) throw new Error(`files/${file.legacyId} referencia usuário inexistente: ${file.userId}`);
     const workload = Number(file.workload);
     if (!Number.isFinite(workload) || workload < 0 || workload > 10000) throw new Error(`Carga horária inválida em files/${file.legacyId}`);
     const id = deterministicUuid("activity", file.legacyId);
-    const legacyProjectId = file.projectId || file.project?.uid || file.project?.id;
-    const legacyEventId = file.eventTypeId || file.eventType?.uid || file.eventType?.id;
-    const projectId = legacyProjectId ? projectIds.get(String(legacyProjectId)) : null;
-    const eventTypeId = legacyEventId ? eventTypeIds.get(String(legacyEventId)) : null;
-    if (legacyProjectId && !projectId) throw new Error(`files/${file.legacyId} referencia projeto inexistente: ${legacyProjectId}`);
-    if (legacyEventId && !eventTypeId) throw new Error(`files/${file.legacyId} referencia tipo inexistente: ${legacyEventId}`);
     return {
       id,
       userId,
-      projectId,
-      eventTypeId,
       name: requiredText(file.name || file.description, `files/${file.legacyId}.name`, 2).slice(0, 255),
       description: requiredText(file.description, `files/${file.legacyId}.description`, 2),
       workload,
-      completionDate: normalizeDateOnly(file.completionDate || file.createdAt, `files/${file.legacyId}.completionDate`),
       status: normalizeStatus(file.status),
       observation: file.observation ? String(file.observation).slice(0, 2000) : null,
       sourceKey: requiredText(file.pathFile, `files/${file.legacyId}.pathFile`),
@@ -430,7 +375,7 @@ function normalize(source, target) {
       createdAt: asDate(file.createdAt),
     };
   });
-  return { users, courses, projects, eventTypes, activities };
+  return { users, activities };
 }
 
 function destinationS3() {
@@ -498,26 +443,14 @@ async function writeDatabase(pool, data) {
        email_verified_at=coalesce(users.email_verified_at,excluded.email_verified_at),updated_at=now()`,
       [user.id, user.email, MIGRATED_PASSWORD_HASH, user.fullName, user.registrationNumber, user.role, user.emailVerifiedAt, user.createdAt],
     );
-    for (const course of data.courses) await client.query(
-      "INSERT INTO courses(id,name,created_at) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
-      [course.id, course.name, course.createdAt],
-    );
-    for (const project of data.projects) await client.query(
-      "INSERT INTO projects(id,course_id,name,year) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET course_id=excluded.course_id,name=excluded.name,year=excluded.year",
-      [project.id, project.courseId, project.name, project.year],
-    );
-    for (const eventType of data.eventTypes) await client.query(
-      "INSERT INTO event_types(id,name,created_at) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
-      [eventType.id, eventType.name, eventType.createdAt],
-    );
     for (const activity of data.activities) await client.query(
-      `INSERT INTO activities(id,user_id,project_id,event_type_id,name,description,workload,completion_date,status,observation,file_key,file_hash,archived,created_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-       ON CONFLICT(id) DO UPDATE SET user_id=excluded.user_id,project_id=excluded.project_id,event_type_id=excluded.event_type_id,
-       name=excluded.name,description=excluded.description,workload=excluded.workload,completion_date=excluded.completion_date,
+      `INSERT INTO activities(id,user_id,name,description,workload,status,observation,file_key,file_hash,archived,created_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       ON CONFLICT(id) DO UPDATE SET user_id=excluded.user_id,
+       name=excluded.name,description=excluded.description,workload=excluded.workload,
        status=excluded.status,observation=excluded.observation,file_key=excluded.file_key,file_hash=excluded.file_hash,
        archived=excluded.archived,created_at=excluded.created_at`,
-      [activity.id, activity.userId, activity.projectId, activity.eventTypeId, activity.name, activity.description, activity.workload, activity.completionDate, activity.status, activity.observation, activity.fileKey, activity.fileHash, activity.archived, activity.createdAt],
+      [activity.id, activity.userId, activity.name, activity.description, activity.workload, activity.status, activity.observation, activity.fileKey, activity.fileHash, activity.archived, activity.createdAt],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -551,7 +484,7 @@ async function main() {
     const data = normalize(source, target);
     const s3 = destinationS3();
     const orphanCount = await migrateFiles(source, data, target, s3, run.execute);
-    console.log(`Origem: ${data.users.length} usuários, ${data.courses.length} cursos, ${data.projects.length} projetos, ${data.eventTypes.length} tipos e ${data.activities.length} atividades.`);
+    console.log(`Origem: ${data.users.length} usuários e ${data.activities.length} atividades.`);
     console.log(`Storage: ${data.activities.length} PDFs vinculados e ${orphanCount} arquivo(s) sem referência.`);
     if (source.unknown.length) console.warn(`Coleções ignoradas: ${source.unknown.join(", ")}`);
     if (run.dryRun) {

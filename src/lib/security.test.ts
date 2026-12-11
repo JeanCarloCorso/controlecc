@@ -3,7 +3,7 @@ import test from "node:test";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { ApiError, assertTrustedOrigin, readJson } from "./http";
-import { activityCreateSchema, activityPatchSchema, courseCreateSchema, coursePatchSchema, eventTypeCreateSchema, passwordSchema } from "./schemas";
+import { activityCreateSchema, activityPatchSchema, passwordSchema } from "./schemas";
 import { isOwnedPdfKey } from "./pdf-storage";
 import { formatDateOnlyPtBr, normalizeDateOnly } from "./date";
 
@@ -37,12 +37,11 @@ test("origin protection rejects cross-site mutations", () => {
   assert.throws(() => assertTrustedOrigin(request), (error: ApiError) => error.status === 403);
 });
 
-test("activity validation rejects unknown fields, future dates and excessive workload", () => {
+test("activity validation rejects unknown fields and excessive workload", () => {
   const valid = {
     name: "Atividade",
     description: "Descrição",
     workload: 8,
-    completionDate: "2025-01-01",
     pathFile: "00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002.pdf",
     hashFile: "a".repeat(64),
   };
@@ -50,7 +49,6 @@ test("activity validation rejects unknown fields, future dates and excessive wor
   assert.equal(activityCreateSchema.safeParse({ ...valid, workload: 8.5 }).success, true);
   assert.equal(activityCreateSchema.safeParse({ ...valid, admin: true }).success, false);
   assert.equal(activityCreateSchema.safeParse({ ...valid, workload: 10001 }).success, false);
-  assert.equal(activityCreateSchema.safeParse({ ...valid, completionDate: "2999-01-01" }).success, false);
 });
 
 test("password and object-key validation enforce trust boundaries", () => {
@@ -63,33 +61,14 @@ test("password and object-key validation enforce trust boundaries", () => {
   assert.equal(isOwnedPdfKey(owner, `00000000-0000-4000-8000-000000000003/${object}.pdf`), false);
 });
 
-test("course updates accept the existing frontend project payload", () => {
-  const projectId = "8ee5b0b0-16b1-4ba1-9f0a-db6842a7e97b";
-  const parsed = coursePatchSchema.safeParse({
-    projects: [{
-      uid: projectId,
-      id: projectId,
-      name: "Projeto Teste 01",
-      year: "2026",
-      course: "Ciência da Computação",
-    }],
-  });
-  assert.equal(parsed.success, true);
-  if (parsed.success) assert.equal(parsed.data.projects?.[0].year, 2026);
-});
-
-test("registration schemas accept current and legacy-safe frontend payloads", () => {
+test("activity schemas accept current and legacy-safe frontend payloads", () => {
   const createdAt = "2026-11-01T12:00:00.000Z";
-  assert.equal(courseCreateSchema.safeParse({ name: "Ciência da Computação" }).success, true);
-  assert.equal(courseCreateSchema.safeParse({ name: "Ciência da Computação", projects: [], createdAt }).success, true);
-  assert.equal(eventTypeCreateSchema.safeParse({ name: "Congresso", createdAt }).success, true);
 
   const userId = "00000000-0000-4000-8000-000000000001";
   const activity = {
     name: "Atividade complementar",
     description: "Participação em congresso",
     workload: "8",
-    completionDate: "2026-10-31",
     pathFile: `${userId}/00000000-0000-4000-8000-000000000002.pdf`,
     hashFile: "a".repeat(64),
     status: "pending",

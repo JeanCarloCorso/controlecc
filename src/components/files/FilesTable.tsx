@@ -13,7 +13,6 @@ import { LoadingSpinner } from '@/components/ui/loader';
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
-import { formatDateOnlyPtBr } from "@/lib/date";
 
 
 interface FilesTableProps {
@@ -34,20 +33,18 @@ const FilesTable: React.FC<FilesTableProps> = ({
   return (
     <Table className="lg:w-full lg:table-fixed">
       <colgroup>
-        <col className="lg:w-[14%]" />
-        <col className="lg:w-[16%]" />
-        <col className="lg:w-[11%]" />
-        <col className="lg:w-[14%]" />
-        <col className="lg:w-[11%]" />
+        <col className="lg:w-[15%]" />
+        <col className="lg:w-[20%]" />
+        <col className="lg:w-[15%]" />
+        <col className="lg:w-[12%]" />
         <col className="lg:w-[10%]" />
-        <col className="lg:w-[16%]" />
-        <col className="lg:w-[8%]" />
+        <col className="lg:w-[18%]" />
+        <col className="lg:w-[10%]" />
       </colgroup>
       <TableHeader>
         <TableRow>
           <TableHead className="lg:whitespace-normal">Nome</TableHead>
           <TableHead className="lg:whitespace-normal">Descrição</TableHead>
-          <TableHead className="lg:whitespace-normal">Data de realização</TableHead>
           <TableHead className="lg:whitespace-normal">Data de envio</TableHead>
           <TableHead className="lg:whitespace-normal">Carga horária</TableHead>
           <TableHead className="lg:whitespace-normal">Status</TableHead>
@@ -58,7 +55,7 @@ const FilesTable: React.FC<FilesTableProps> = ({
       <TableBody>
         {loading ? (
             <TableRow>
-              <TableCell colSpan={8} data-table-state className="py-10 text-center">
+              <TableCell colSpan={7} data-table-state className="py-10 text-center">
                 <div className="flex items-center justify-center gap-3" aria-live="polite"><LoadingSpinner /> Carregando atividades…</div>
               </TableCell>
             </TableRow>
@@ -67,7 +64,6 @@ const FilesTable: React.FC<FilesTableProps> = ({
               <TableRow key={file.pathFile}>
                 <TableCell data-label="Nome" className="break-words whitespace-normal">{file.name ?? 'Sem nome'}</TableCell>
                 <TableCell data-label="Descrição" className="break-words whitespace-normal">{file.description ?? 'Sem Descrição'}</TableCell>
-                <TableCell data-label="Realização">{formatDateOnlyPtBr(file.completionDate)}</TableCell>
                 <TableCell data-label="Envio" className="font-medium">{file.createdAt?.seconds ? new Date(file.createdAt.seconds * 1000 + (file.createdAt.nanoseconds || 0) / 1000000).toLocaleString("pt-BR") : "Não informada"}</TableCell>
                 <TableCell data-label="Carga horária">{file.workload}h</TableCell>
                 <TableCell data-label="Status">
@@ -102,7 +98,7 @@ const FilesTable: React.FC<FilesTableProps> = ({
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={8} data-table-state className="p-0"><EmptyState title="Nenhuma atividade cadastrada" description="Use o botão “Adicionar atividade” para enviar seu primeiro comprovante." /></TableCell>
+              <TableCell colSpan={7} data-table-state className="p-0"><EmptyState title="Nenhuma atividade cadastrada" description="Use o botão “Adicionar atividade” para enviar seu primeiro comprovante." /></TableCell>
             </TableRow>
           )}
       </TableBody>

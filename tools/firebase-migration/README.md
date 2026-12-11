@@ -112,11 +112,10 @@ Confira as contagens no PostgreSQL:
 
 ```sql
 SELECT COUNT(*) FROM users;
-SELECT COUNT(*) FROM courses;
-SELECT COUNT(*) FROM projects;
-SELECT COUNT(*) FROM event_types;
 SELECT COUNT(*) FROM activities;
 ```
+
+O script migra usuários, atividades e seus PDFs. Coleções `courses` e `eventTypes` e os campos de projeto, tipo de evento e data de realização são ignorados.
 
 Depois:
 

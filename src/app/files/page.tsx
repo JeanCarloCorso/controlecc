@@ -31,7 +31,6 @@ const formSchema = z.object({
   }),
   file: z.any().refine((files) => files?.length > 0, "Selecione um arquivo PDF."),
   workload: z.string().min(1, { message: "Carga horária é obrigatória" }).refine((value) => Number(value) > 0, "Informe uma carga horária maior que zero."),
-  completionDate: z.date({ error: "Data de realização é obrigatória" }),
 });
 
 interface FileValidation {
@@ -40,7 +39,6 @@ interface FileValidation {
   workload: string;
   hashFile: string;
   pathFile: string;
-  completionDate: string;
 }
 
 const MAX_PDF_SIZE = 5 * 1024 * 1024;
@@ -65,7 +63,6 @@ const FilesPage = () => {
       name: "",
       description: "",
       workload: "",
-      completionDate: undefined,
     },
     mode: "onBlur",
   });
@@ -145,9 +142,6 @@ const FilesPage = () => {
               workload: values.workload,
               hashFile: hash,
               pathFile,
-              completionDate: values.completionDate
-                ? values.completionDate.toISOString().split("T")[0]
-                : "",
             };
 
             await addDoc(collection(db, "files"), fileValidation);

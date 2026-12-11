@@ -29,7 +29,11 @@ export COMPOSE_PROJECT_NAME
 case "${1:-}" in
   start)
     docker compose --env-file .env up --build --detach postgres minio minio-init mailpit app reverse-proxy
-    echo "ControleCC iniciado em http://127.0.0.1/"
+    echo "Serviços disponíveis no navegador:"
+    echo "  ControleCC:    http://127.0.0.1/"
+    echo "  E-mail:        http://127.0.0.1:8025/ (Mailpit)"
+    echo "  MinIO Console: http://127.0.0.1:9001/"
+    echo "  MinIO API:     http://127.0.0.1:9000/"
     ;;
   stop)
     docker compose --env-file .env down --remove-orphans
